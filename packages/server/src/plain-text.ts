@@ -7,11 +7,13 @@ plainText.addRule("plainText", {
   filter: () => true,
   replacement(content, node) {
     if (["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "TITLE"].includes(node.nodeName)) return "";
-    if (node.nodeName === "BR") return "\n";
+    // Turndown merges adjacent LF replacements. CR survives joining and is
+    // trimmed like LF at the outer edges of the document.
+    if (node.nodeName === "BR") return node.nextSibling?.nodeName === "BR" ? "\r" : "\n";
     return "isBlock" in node && node.isBlock ? `\n${content}\n` : content;
   },
 });
 
 export function htmlToPlainText(html: string): string {
-  return plainText.turndown(html);
+  return plainText.turndown(html).replaceAll("\r", "\n");
 }
