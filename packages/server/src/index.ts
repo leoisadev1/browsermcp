@@ -5,6 +5,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import { z } from "zod";
 import { WebSocketServer, WebSocket } from "ws";
 import TurndownService from "turndown";
+import { htmlToPlainText } from "./plain-text";
 
 const turndownService = new TurndownService();
 
@@ -204,7 +205,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const html = await sendToExtension("get_content", {});
     
     if (format === "html") return { content: [{ type: "text", text: html }] };
-    if (format === "text") return { content: [{ type: "text", text: "Text mode not implemented" }] }; // Simple fallback
+    if (format === "text") return { content: [{ type: "text", text: htmlToPlainText(html) }] };
     
     const markdown = turndownService.turndown(html);
     return { content: [{ type: "text", text: markdown }] };
