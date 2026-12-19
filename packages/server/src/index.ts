@@ -5,20 +5,9 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import { z } from "zod";
 import { WebSocketServer, WebSocket } from "ws";
 import TurndownService from "turndown";
+import { htmlToPlainText } from "./plain-text";
 
 const turndownService = new TurndownService();
-
-// Use the same HTML parser without Markdown formatting or escaping.
-const plainText = new TurndownService();
-plainText.escape = (text: string) => text;
-plainText.addRule("plainText", {
-  filter: () => true,
-  replacement(content, node) {
-    if (["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT", "TITLE"].includes(node.nodeName)) return "";
-    if (node.nodeName === "BR") return "\n";
-    return "isBlock" in node && node.isBlock ? `\n${content}\n` : content;
-  },
-});
 
 // --- WebSocket Server for Extension Communication ---
 const WS_PORT = 18080;
@@ -216,7 +205,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const html = await sendToExtension("get_content", {});
     
     if (format === "html") return { content: [{ type: "text", text: html }] };
-    if (format === "text") return { content: [{ type: "text", text: plainText.turndown(html) }] };
+    if (format === "text") return { content: [{ type: "text", text: htmlToPlainText(html) }] };
     
     const markdown = turndownService.turndown(html);
     return { content: [{ type: "text", text: markdown }] };
